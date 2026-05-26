@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operation "Financial Ledger" — C# Algorithms</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Fira+Code:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0b0f1a;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --border: #1f2d45;
+  --accent: #00e5b4;
+  --accent2: #ff6b6b;
+  --accent3: #ffd166;
+  --accent4: #6eb5ff;
+  --text: #e2e8f0;
+  --text-muted: #7d94b5;
+  --text-dim: #4a5f80;
+  --code-bg: #0d1b2e;
+  --sidebar-w: 270px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ── SIDEBAR ── */
+#sidebar {
+  width: var(--sidebar-w);
+  min-height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0;
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  overflow-y: auto;
+  transition: transform .3s ease;
+}
+
+.sidebar-logo {
+  padding: 28px 24px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-logo .logo-tag {
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.sidebar-logo h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 20px;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.sidebar-logo h1 em {
+  color: var(--accent);
+  font-style: normal;
+}
+
+.sidebar-section {
+  padding: 18px 0 8px;
+}
+
+.sidebar-section-label {
+  font-family: 'Fira Code', monospace;
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  padding: 0 24px 8px;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 24px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  border-left: 3px solid transparent;
+  transition: all .2s;
+  cursor: pointer;
+}
+
+.nav-link:hover { color: var(--text); background: var(--surface2); }
+
+.nav-link.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  background: rgba(0, 229, 180, 0.06);
+}
+
+.nav-link .nav-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .5;
+  flex-shrink: 0;
+}
+
+.nav-link.red-link   { color: var(--accent2); }
+.nav-link.red-link   .nav-dot { background: var(--accent2); }
+.nav-link.blue-link  { color: var(--accent4); }
+.nav-link.blue-link  .nav-dot { background: var(--accent4); }
+.nav-link.yellow-link{ color: var(--accent3); }
+.nav-link.yellow-link .nav-dot { background: var(--accent3); }
+.nav-link.green-link { color: var(--accent); }
+.nav-link.green-link .nav-dot { background: var(--accent); }
+
+.nav-link.red-link:hover,    .nav-link.red-link.active    { border-left-color: var(--accent2); background: rgba(255,107,107,.06); }
+.nav-link.blue-link:hover,   .nav-link.blue-link.active   { border-left-color: var(--accent4); background: rgba(110,181,255,.06); }
+.nav-link.yellow-link:hover, .nav-link.yellow-link.active { border-left-color: var(--accent3); background: rgba(255,209,102,.06); }
+.nav-link.green-link:hover,  .nav-link.green-link.active  { border-left-color: var(--accent); background: rgba(0,229,180,.06); }
+
+/* ── MAIN ── */
+#main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  max-width: calc(100vw - var(--sidebar-w));
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  background: rgba(11, 15, 26, .85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 90;
+}
+
+.topbar-crumb {
+  font-family: 'Fira Code', monospace;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.topbar-crumb span { color: var(--accent); }
+
+/* ── CONTENT ── */
+.content {
+  padding: 0 48px 80px;
+  max-width: 900px;
+}
+
+/* HERO */
+.hero {
+  padding: 70px 48px 50px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -80px;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(0,229,180,.07) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0,229,180,.1);
+  border: 1px solid rgba(0,229,180,.25);
+  border-radius: 100px;
+  padding: 5px 14px;
+  font-family: 'Fira Code', monospace;
+  font-size: 12px;
+  color: var(--accent);
+  margin-bottom: 24px;
+  letter-spacing: 1px;
+}
+
+.hero h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(36px, 5vw, 58px);
+  line-height: 1.1;
+  color: var(--text);
+  margin-bottom: 16px;
+}
+
+.hero h1 .highlight { color: var(--accent); font-style: italic; }
+
+.hero-desc {
+  font-size: 17px;
+  color: var(--text-muted);
+  max-width: 580px;
+  margin-bottom: 32px;
+  line-height: 1.8;
+}
+
+.hero-stats { display: flex; gap: 32px; }
+
+.stat { display: flex; flex-direction: column; }
+
+.stat-num {
+  font-family: 'DM Serif Display', serif;
+  font-size: 28px;
+  color: var(--text);
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text-dim);
+  font-family: 'Fira Code', monospace;
+  letter-spacing: 1px;
+}
+
+/* SECTION */
+.section {
+  padding-top: 60px;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: fadeUp .5s ease forwards;
+}
+
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+.section:nth-child(1) { animation-delay: .1s; }
+.section:nth-child(2) { animation-delay: .15s; }
+.section:nth-child(3) { animation-delay: .2s; }
+.section:nth-child(4) { animation-delay: .25s; }
+.section:nth-child(5) { animation-delay: .3s; }
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 28px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-icon {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.section-icon.red    { background: rgba(255,107,107,.15); color: var(--accent2); }
+.section-icon.yellow { background: rgba(255,209,102,.15); color: var(--accent3); }
+.section-icon.green  { background: rgba(0,229,180,.15); color: var(--accent); }
+.section-icon.blue   { background: rgba(110,181,255,.15); color: var(--accent4); }
+
+.section-num {
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.section h2 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 30px;
+  color: var(--text);
+  line-height: 1.1;
+}
+
+/* CALLOUT BOXES */
+.callout {
+  border-radius: 10px;
+  padding: 18px 22px;
+  margin: 24px 0;
+  border-left: 3px solid;
+  font-size: 15px;
+}
+
+.callout-concept  { background: rgba(110,181,255,.07); border-color: var(--accent4); }
+.callout-concept .callout-label { color: var(--accent4); }
+
+.callout-warn     { background: rgba(255,209,102,.07); border-color: var(--accent3); }
+.callout-warn .callout-label { color: var(--accent3); }
+
+.callout-success  { background: rgba(0,229,180,.07); border-color: var(--accent); }
+.callout-success .callout-label { color: var(--accent); }
+
+.callout-danger   { background: rgba(255,107,107,.07); border-color: var(--accent2); }
+.callout-danger .callout-label { color: var(--accent2); }
+
+.callout-label {
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+/* CODE BLOCK */
+.code-block {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 20px 0;
+  overflow: hidden;
+}
+
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  background: rgba(255,255,255,.03);
+  border-bottom: 1px solid var(--border);
+}
+
+.code-lang {
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+  color: var(--text-dim);
+  letter-spacing: 1.5px;
+}
+
+.code-dots { display: flex; gap: 6px; }
+
+.code-dots span {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+}
+
+.code-dots span:nth-child(1) { background: #ff5f57; }
+.code-dots span:nth-child(2) { background: #ffbd2e; }
+.code-dots span:nth-child(3) { background: #28ca41; }
+
+pre {
+  padding: 22px;
+  overflow-x: auto;
+  font-family: 'Fira Code', monospace;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: #c9d1d9;
+}
+
+pre .kw  { color: #ff79c6; }
+pre .type{ color: #8be9fd; }
+pre .str { color: #f1fa8c; }
+pre .num { color: #bd93f9; }
+pre .cm  { color: #6272a4; font-style: italic; }
+
+/* INLINE ELEMENTS */
+code {
+  font-family: 'Fira Code', monospace;
+  background: rgba(255,255,255,.07);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+p { margin-bottom: 14px; color: var(--text-muted); }
+
+h3 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 20px;
+  color: var(--text);
+  margin: 26px 0 10px;
+}
+
+ul {
+  margin: 10px 0 20px 20px;
+  color: var(--text-muted);
+}
+li { margin-bottom: 8px; }
+li strong { color: var(--text); }
+
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-tag">// DSA & PROCEDURAL C#</div>
+    <h1>Financial<br><em>Ledger</em></h1>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Briefing</div>
+    <a class="nav-link" onclick="scrollToSection('scenario')" id="link-scenario">
+      <span class="nav-dot"></span> The Scenario
+    </a>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Mission Directives</div>
+    <a class="nav-link red-link" onclick="scrollToSection('phase1')" id="link-phase1">
+      <span class="nav-dot"></span> Phase 1: Threat Scan
+    </a>
+    <a class="nav-link blue-link" onclick="scrollToSection('phase2')" id="link-phase2">
+      <span class="nav-dot"></span> Phase 2: High Value Sort
+    </a>
+    <a class="nav-link yellow-link" onclick="scrollToSection('phase3')" id="link-phase3">
+      <span class="nav-dot"></span> Phase 3: Archive Prep
+    </a>
+    <a class="nav-link green-link" onclick="scrollToSection('phase4')" id="link-phase4">
+      <span class="nav-dot"></span> Phase 4: Final Audit
+    </a>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+  <div class="topbar">
+    <div class="topbar-crumb">Algorithms & Data Structures / <span>Operation Financial Ledger</span></div>
+  </div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-label">&#9679; C# · File I/O · Sorting · Searching</div>
+    <h1>Operation<br><span class="highlight">Financial Ledger</span></h1>
+    <p class="hero-desc">You are a Systems Engineer for a major bank. The automated database crashed, dumping raw, unsorted transaction logs into a text file. You must write a C# program to handle four emergency requests from management.</p>
+    <div class="hero-stats">
+      <div class="stat">
+        <span class="stat-num">4</span>
+        <span class="stat-label">// Algorithms Required</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">2</span>
+        <span class="stat-label">// Parallel Arrays</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">1</span>
+        <span class="stat-label">// Core Mission</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- THE SCENARIO -->
+    <div class="section" id="scenario">
+      <div class="section-header">
+        <div class="section-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></div>
+        <div class="section-title-group">
+          <div class="section-num">// DATA PREPARATION</div>
+          <h2>The Scenario & The Data</h2>
+        </div>
+      </div>
+      <p>Click the button below to download the <code>ledger.txt</code> file and place it in your project's build directory. The file contains hundreds of raw, unsorted transactions. Each line contains a <strong>Transaction ID</strong> and an <strong>Amount</strong>, separated by a comma (e.g., <code>8492,5400</code>).</p>
+      
+      <button onclick="downloadLedger()" style="margin: 15px 0 25px 0; background: rgba(0,229,180,.1); color: var(--accent); border: 1px solid rgba(0,229,180,.3); padding: 12px 24px; border-radius: 6px; cursor: pointer; font-family: 'Fira Code', monospace; display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; transition: all 0.2s;" onmouseover="this.style.background='rgba(0,229,180,.2)'; this.style.borderColor='var(--accent)';" onmouseout="this.style.background='rgba(0,229,180,.1)'; this.style.borderColor='rgba(0,229,180,.3)';">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        Download ledger.txt
+      </button>
+      
+      <div class="callout callout-success">
+        <div class="callout-label">Initialization Task</div>
+        Read <code>ledger.txt</code>. Process the lines and extract the data into two parallel arrays: <code>int[] transactionIds</code> and <code>int[] amounts</code>.
+      </div>
+    </div>
+
+    <!-- PHASE 1 -->
+    <div class="section" id="phase1">
+      <div class="section-header">
+        <div class="section-icon red"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></div>
+        <div class="section-title-group">
+          <div class="section-num">// PHASE 1</div>
+          <h2>The Immediate Threat</h2>
+        </div>
+      </div>
+      
+      <div class="callout callout-danger">
+        <div class="callout-label">The Use Case</div>
+        Interpol has flagged a specific transaction ID as part of an active cyber attack. We need to isolate this record immediately from the raw, unsorted dataset.
+      </div>
+
+      <h3>Your Task:</h3>
+      <ul>
+        <li><strong>Algorithm:</strong> Linear Search</li>
+        <li><strong>Target:</strong> Transaction ID 7734</li>
+        <li><strong>Output:</strong> Print the exact array index where this ID is located and its corresponding Amount.</li>
+      </ul>
+    </div>
+
+    <!-- PHASE 2 -->
+    <div class="section" id="phase2">
+      <div class="section-header">
+        <div class="section-icon blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line><line x1="6" y1="20" x2="6" y2="16"></line></svg></div>
+        <div class="section-title-group">
+          <div class="section-num">// PHASE 2</div>
+          <h2>The Top 3 Whales</h2>
+        </div>
+      </div>
+      
+      <div class="callout callout-concept">
+        <div class="callout-label">The Use Case</div>
+        The Director of Finance urgently requires a report detailing the three highest transaction amounts of the day.
+      </div>
+
+      <h3>Your Task:</h3>
+      <ul>
+        <li><strong>Algorithm:</strong> Bubble Sort</li>
+        <li><strong>Target:</strong> Sort the entire dataset by <strong>Amount</strong> in <em>descending</em> order (highest to lowest).</li>
+        <li><strong>Output:</strong> Print the Top 3 highest transactions. Include both the Transaction ID and the Amount in your console output.</li>
+      </ul>
+    </div>
+
+    <!-- PHASE 3 -->
+    <div class="section" id="phase3">
+      <div class="section-header">
+        <div class="section-icon yellow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg></div>
+        <div class="section-title-group">
+          <div class="section-num">// PHASE 3</div>
+          <h2>The Daily Archive</h2>
+        </div>
+      </div>
+      
+      <div class="callout callout-warn">
+        <div class="callout-label">The Use Case</div>
+        The end-of-day archiving process requires the data to be fully organized sequentially by Transaction ID before being written to legacy backup tapes. Write operations are considered expensive on this hardware.
+      </div>
+
+      <h3>Your Task:</h3>
+      <ul>
+        <li><strong>Algorithm:</strong> Selection Sort</li>
+        <li><strong>Target:</strong> Sort the dataset by <strong>Transaction ID</strong> in <em>ascending</em> order (lowest to highest).</li>
+        <li><strong>Requirement:</strong> Count the total number of times a swap operation occurs during the execution of your algorithm.</li>
+        <li><strong>Output:</strong> Print the message "Archive Sorted" followed by the total number of swaps that were required.</li>
+      </ul>
+    </div>
+
+    <!-- PHASE 4 -->
+    <div class="section" id="phase4">
+      <div class="section-header">
+        <div class="section-icon green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
+        <div class="section-title-group">
+          <div class="section-num">// PHASE 4</div>
+          <h2>The Audit Trail</h2>
+        </div>
+      </div>
+      
+      <div class="callout callout-success">
+        <div class="callout-label">The Use Case</div>
+        With the database now perfectly ordered by ID, the audit team needs immediate verification of a specific transaction record. Speed is critical.
+      </div>
+
+      <h3>Your Task:</h3>
+      <ul>
+        <li><strong>Algorithm:</strong> Binary Search</li>
+        <li><strong>Target:</strong> Transaction ID 4012</li>
+        <li><strong>Requirement:</strong> Count the number of steps (loop iterations) it takes your algorithm to locate the target.</li>
+        <li><strong>Output:</strong> Print the Amount associated with the transaction, and the total number of steps the search took.</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // Ledger Download Logic
+  function downloadLedger() {
+    let ledgerData = new Array(1000);
+    
+    // Generate base data
+    for (let i = 0; i < 1000; i++) {
+        let id = 10000 + (i * 7) + Math.floor(Math.random() * 5) + 1;
+        let amount = Math.floor(Math.random() * (85000 - 100 + 1)) + 100;
+        ledgerData[i] = `${id},${amount}`;
+    }
+
+    // Embed the specific targets for the challenge
+    ledgerData[142] = "7734,15420"; // Target for Phase 1
+    ledgerData[856] = "4012,8950";  // Target for Phase 4
+
+    // Procedurally shuffle the array
+    for (let i = 0; i < ledgerData.length; i++) {
+        let randomIndex = Math.floor(Math.random() * ledgerData.length);
+        let temp = ledgerData[i];
+        ledgerData[i] = ledgerData[randomIndex];
+        ledgerData[randomIndex] = temp;
+    }
+
+    // Trigger File Download
+    const content = ledgerData.join("\r\n");
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ledger.txt';
+    document.body.appendChild(a);
+    a.click();
+    
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // Smooth Scrolling
+  function scrollToSection(id) {
+    document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // Active Scroll State
+  window.addEventListener('scroll', () => {
+    let current = '';
+    const sections = document.querySelectorAll('.section');
+    const scrollPosition = window.scrollY + 150;
+
+    sections.forEach(section => {
+      if (scrollPosition >= section.offsetTop) {
+        current = section.getAttribute('id');
+      }
+    });
+
+    document.querySelectorAll('.nav-link').forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('id') === 'link-' + current) {
+        link.classList.add('active');
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
